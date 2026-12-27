@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>아빠랑 영단어 · 로그인</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#5b2a86">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="아빠랑 영단어">
 <style>
@@ -54,7 +55,7 @@ async function get(key,name){const r=await fetch(name,{cache:'no-cache'});if(!r.
 async function open_(key){const html=new TextDecoder().decode(await get(key,'app.enc'));
   window.__get=n=>get(key,n);
   window.__logout=()=>db('readwrite',s=>s.clear()).catch(()=>{}).finally(()=>location.reload());
-  window.__offline=async(dir,cb)=>{const c=await caches.open(AUDIO[dir]);let n=0;for(let u=1;u<=30;u++){const f=dir+'/u'+String(u).padStart(2,'0')+'.enc';
+  window.__offline=async(dir,U,cb)=>{const c=await caches.open(AUDIO[dir]);let n=0;for(let u=1;u<=U;u++){const f=dir+'/u'+String(u).padStart(2,'0')+'.enc';
     if(!await c.match(f)){if(!cb)return false;const r=await fetch(f);if(!r.ok)throw Error('net');if(!await c.match(f))await c.put(f,r)}cb&&cb(++n)}return true};
   navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});
   document.open();document.write(html);document.close()}
