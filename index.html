@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>아빠랑 영단어 · 로그인</title>
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;background:light-dark(#f7f2fc,#17101f);color:light-dark(#22182c,#f1eaf8);font:16px/1.5 "Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+form{width:100%;max-width:380px;background:light-dark(#fff,#241a30);border-radius:24px;overflow:hidden;border:2px solid light-dark(#e2d6ee,#3a2c4a)}
+h1{margin:0;padding:22px 24px;background:#5b2a86;color:#fff;border-bottom:6px solid #2f8f46;font-size:28px;line-height:1.1}
+.b{padding:22px 24px 24px;display:grid;gap:14px}
+label{font-weight:700}
+#pw{width:100%;margin-top:6px;font:700 18px ui-monospace,Menlo,monospace;padding:13px;border-radius:14px;border:2px solid light-dark(#c9b8da,#5a4670);background:transparent;color:inherit}
+.c{display:flex;align-items:center;gap:8px;min-height:32px;font-weight:600}
+.c input{width:22px;height:22px;accent-color:#2f8f46}
+button{border:0;border-radius:16px;min-height:54px;font:800 18px inherit;font-family:inherit;background:#ffd23f;color:#2a1840;cursor:pointer}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+#msg{margin:0;min-height:24px;font-weight:700;color:light-dark(#b8283f,#ff9aab)}
+</style>
+</head>
+<body>
+<form id="f">
+<h1>아빠랑 영단어</h1>
+<div class="b">
+<input type="text" name="username" autocomplete="username" value="family" hidden>
+<label>비밀번호<input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+<label class="c"><input type="checkbox" id="show">비밀번호 보기</label>
+<label class="c"><input type="checkbox" id="keep" checked>이 기기에서 로그인 유지</label>
+<button id="go">들어가기</button>
+<p id="msg" role="status"></p>
+</div>
+</form>
+<script>
+(()=>{
+const SALT='cwklDvXLJlCyW7SYAXl2vQ==',ITER=600000,$=i=>document.getElementById(i),te=new TextEncoder();
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const db=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('voca-login',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>no(r.error);
+  r.onsuccess=()=>{const d=r.result,t=d.transaction('k',mode),q=fn(t.objectStore('k'));t.oncomplete=()=>{d.close();ok(q.result)};t.onerror=()=>{d.close();no(t.error)}}});
+const derive=async p=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(SALT),iterations:ITER},
+  await crypto.subtle.importKey('raw',te.encode(p),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
+async function get(key,name){const r=await fetch(name,{cache:'no-cache'});if(!r.ok)throw Error('net');const b=await r.arrayBuffer();
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(b,0,12),additionalData:te.encode(name)},key,new Uint8Array(b,12))}
+async function open_(key){const html=new TextDecoder().decode(await get(key,'app.enc'));
+  window.__get=n=>get(key,n);
+  window.__logout=()=>db('readwrite',s=>s.clear()).catch(()=>{}).finally(()=>location.reload());
+  document.open();document.write(html);document.close()}
+const say=t=>{$('msg').textContent=t};
+$('show').onchange=e=>{$('pw').type=e.target.checked?'text':'password'};
+$('f').onsubmit=async e=>{e.preventDefault();const p=$('pw').value.trim().toLowerCase().replace(/[\s-]+/g,'-');if(!p)return;
+  const keep=$('keep').checked;$('go').disabled=true;say('확인하는 중…');
+  try{const key=await derive(p);await get(key,'app.enc');
+    if(keep)await db('readwrite',s=>s.put(key,SALT)).catch(()=>{});
+    await open_(key)}
+  catch(x){$('go').disabled=false;say(x&&x.name==='OperationError'?'비밀번호가 맞지 않아요.':'불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}};
+if(!window.isSecureContext||!crypto.subtle){say('https 주소로 접속해 주세요.');$('go').disabled=true;return}
+db('readonly',s=>s.get(SALT)).then(k=>k&&open_(k)).catch(()=>{});
+})();
+</script>
+</body>
+</html>
