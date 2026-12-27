@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>아빠랑 영단어 · 로그인</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#5b2a86">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="아빠랑 영단어">
 <style>
 :root{color-scheme:light dark}
 *{box-sizing:border-box}
@@ -36,7 +43,7 @@ button:disabled{opacity:.6}
 </form>
 <script>
 (()=>{
-const SALT='Up3+JgZU9bTlPrXUHcX0Ww==',ITER=600000,$=i=>document.getElementById(i),te=new TextEncoder();
+const SALT='Up3+JgZU9bTlPrXUHcX0Ww==',AUDIO='voca-audio-c716800577ae',ITER=600000,$=i=>document.getElementById(i),te=new TextEncoder();
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const db=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('voca-login',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>no(r.error);
   r.onsuccess=()=>{const d=r.result,t=d.transaction('k',mode),q=fn(t.objectStore('k'));t.oncomplete=()=>{d.close();ok(q.result)};t.onerror=()=>{d.close();no(t.error)}}});
@@ -47,6 +54,9 @@ async function get(key,name){const r=await fetch(name,{cache:'no-cache'});if(!r.
 async function open_(key){const html=new TextDecoder().decode(await get(key,'app.enc'));
   window.__get=n=>get(key,n);
   window.__logout=()=>db('readwrite',s=>s.clear()).catch(()=>{}).finally(()=>location.reload());
+  window.__offline=async cb=>{const c=await caches.open(AUDIO);let n=0;for(let u=1;u<=30;u++){const f='tts/u'+String(u).padStart(2,'0')+'.enc';
+    if(!await c.match(f)){if(!cb)return false;const r=await fetch(f);if(!r.ok)throw Error('net');if(!await c.match(f))await c.put(f,r)}cb&&cb(++n)}return true};
+  navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});
   document.open();document.write(html);document.close()}
 const say=t=>{$('msg').textContent=t};
 $('show').onchange=e=>{$('pw').type=e.target.checked?'text':'password'};
@@ -56,6 +66,9 @@ $('f').onsubmit=async e=>{e.preventDefault();const p=$('pw').value.trim().toLowe
     if(keep)await db('readwrite',s=>s.put(key,SALT)).catch(()=>{});
     await open_(key)}
   catch(x){$('go').disabled=false;say(x&&x.name==='OperationError'?'비밀번호가 맞지 않아요.':'불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}};
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}
 if(!window.isSecureContext||!crypto.subtle){say('https 주소로 접속해 주세요.');$('go').disabled=true;return}
 db('readonly',s=>s.get(SALT)).then(k=>k&&open_(k)).catch(()=>{});
 })();
